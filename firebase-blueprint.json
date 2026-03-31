@@ -1,0 +1,106 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Stores user profile settings and gamification data.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The user's Firebase Auth UID" },
+        "name": { "type": "string", "description": "Display name" },
+        "avatar": { "type": "string", "description": "Base64 or URL of avatar" },
+        "selectedModel": { "type": "string" },
+        "openRouterKey": { "type": "string" },
+        "firecloudUrl": { "type": "string" },
+        "firecloudKey": { "type": "string" },
+        "xp": { "type": "number" },
+        "level": { "type": "number" },
+        "streak": { "type": "number" },
+        "lastActiveDate": { "type": "string" },
+        "badges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "icon": { "type": "string" },
+              "description": { "type": "string" },
+              "unlockedAt": { "type": "number" }
+            }
+          }
+        },
+        "language": { "type": "string" },
+        "bgImage": { "type": "string" },
+        "customInstructions": { "type": "string" },
+        "learningStyle": { "type": "string", "enum": ["visual", "auditory", "reading", "kinesthetic", "simple", "expert", "all_in_one"] },
+        "customization": {
+          "type": "object",
+          "properties": {
+            "font": { "type": "string", "enum": ["sans", "serif", "mono"] },
+            "primaryColor": { "type": "string", "enum": ["brand", "emerald", "rose", "amber"] },
+            "animationSpeed": { "type": "string", "enum": ["slow", "normal", "fast"] },
+            "wallpaper": { "type": "string" }
+          }
+        }
+      },
+      "required": ["uid", "name"]
+    },
+    "ChatSession": {
+      "title": "ChatSession",
+      "description": "A chat session containing messages and progress.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The UID of the user who owns this session" },
+        "title": { "type": "string" },
+        "messages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "role": { "type": "string", "enum": ["user", "assistant"] },
+              "content": { "type": "string" },
+              "timestamp": { "type": "number" },
+              "suggestions": { "type": "array", "items": { "type": "string" } },
+              "pronunciations": { "type": "array", "items": { "type": "string" } },
+              "attachments": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "type": { "type": "string" },
+                    "data": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" },
+        "progress": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "topic": { "type": "string" },
+              "isCompleted": { "type": "boolean" }
+            }
+          }
+        }
+      },
+      "required": ["userId", "title", "messages", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles, keyed by their Firebase Auth UID."
+    },
+    "/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/ChatSession" },
+      "description": "Chat sessions, owned by a specific user."
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "Leo",
+  "description": "A smart, secure AI student companion named Leo, designed to help with studies, NCERT syllabus, and real-time knowledge.",
+  "requestFramePermissions": [
+    "geolocation",
+    "microphone",
+    "camera"
+  ]
+}

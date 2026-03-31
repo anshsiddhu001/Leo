@@ -1,0 +1,112 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        ((exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin') ||
+          (request.auth.token.email == "anshsiddhu12@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && 
+        (resource.data.userId == request.auth.uid || resource.data.uid == request.auth.uid);
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) || request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) || 
+             (!('uid' in resource.data) ? request.resource.data.uid == request.auth.uid : request.resource.data.uid == resource.data.uid);
+    }
+
+    function userIdUnchanged() {
+      return !('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid;
+    }
+
+    function userIdNotModified() {
+      return !('userId' in request.resource.data) || 
+             (!('userId' in resource.data) ? request.resource.data.userId == request.auth.uid : request.resource.data.userId == resource.data.userId);
+    }
+
+    function roleNotModified() {
+      return !('role' in request.resource.data) || ('role' in resource.data && request.resource.data.role == resource.data.role);
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    function isValidUserProfile(data) {
+      return ('name' in data) && data.name is string && data.name.size() > 0 && data.name.size() <= 200 &&
+             (!('avatar' in data) || data.avatar == null || data.avatar is string) &&
+             (!('selectedModel' in data) || data.selectedModel is string) &&
+             (!('openRouterKey' in data) || data.openRouterKey is string) &&
+             (!('firecloudUrl' in data) || data.firecloudUrl is string) &&
+             (!('firecloudKey' in data) || data.firecloudKey is string) &&
+             (!('xp' in data) || data.xp is number) &&
+             (!('level' in data) || data.level is number) &&
+             (!('streak' in data) || data.streak is number) &&
+             (!('lastActiveDate' in data) || data.lastActiveDate is string) &&
+             (!('language' in data) || data.language is string) &&
+             (!('bgImage' in data) || data.bgImage == null || data.bgImage is string) &&
+             (!('customInstructions' in data) || data.customInstructions is string) &&
+             (!('learningStyle' in data) || data.learningStyle in ['visual', 'auditory', 'reading', 'kinesthetic', 'simple', 'expert', 'all_in_one']) &&
+             (!('customization' in data) || (
+               data.customization is map &&
+               (!('font' in data.customization) || data.customization.font in ['sans', 'serif', 'mono']) &&
+               (!('primaryColor' in data.customization) || data.customization.primaryColor in ['brand', 'emerald', 'rose', 'amber', 'blue', 'purple', 'cyan', 'pink', 'orange', 'yellow', 'green', 'red', 'slate', 'zinc', 'neutral', 'stone']) &&
+               (!('animationSpeed' in data.customization) || data.customization.animationSpeed in ['slow', 'normal', 'fast']) &&
+               (!('wallpaper' in data.customization) || data.customization.wallpaper == null || data.customization.wallpaper is string)
+             )) &&
+             (!('badges' in data) || data.badges is list) &&
+             (!('uid' in data) || data.uid is string) &&
+             (!('role' in data) || data.role is string);
+    }
+
+    function isValidChatSession(data) {
+      return data.title is string && data.title.size() <= 1000 &&
+             data.messages is list &&
+             data.createdAt is number && data.updatedAt is number &&
+             (!('progress' in data) || data.progress == null || data.progress is list) &&
+             (!('userId' in data) || data.userId is string) &&
+             (!('id' in data) || data.id is string);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && isValidUserProfile(request.resource.data) && (isOwner(userId) || isAdmin()) && uidUnchanged() && (!('role' in request.resource.data) || isAdmin());
+      allow update: if isAuthenticated() && isValidUserProfile(request.resource.data) && (isOwner(userId) || isAdmin()) && uidNotModified() && (roleNotModified() || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /sessions/{sessionId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && hasRequiredFields(['userId', 'title', 'messages', 'createdAt', 'updatedAt']) && isValidChatSession(request.resource.data) && (userIdUnchanged() || isAdmin());
+      allow update: if (isDocOwner() || isAdmin()) && isValidChatSession(request.resource.data) && (userIdNotModified() || isAdmin());
+      allow delete: if isDocOwner() || isAdmin();
+    }
+  }
+}
